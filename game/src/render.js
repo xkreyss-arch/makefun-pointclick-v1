@@ -551,23 +551,67 @@ export function createRenderer(canvas) {
       ctx.moveTo(26, 0);
       ctx.lineTo(26, 10);
       ctx.stroke();
-    } else if (kind === 'Glass Jar' || kind === 'Jar with Moth') {
+    } else if (kind === 'Glass Jar') {
+      // Empty jar, redrawn to read as an object, not an empty slot:
+      // thick glass outline, blue-white sheen, visible rim and base.
+      const glass = ctx.createLinearGradient(0, -18, 0, 20);
+      glass.addColorStop(0, 'rgba(216, 240, 248, 0.6)');
+      glass.addColorStop(1, 'rgba(150, 196, 222, 0.7)');
+      // Rim / mouth lip.
+      roundRect(-18, -24, 36, 8, 3);
+      ctx.fillStyle = '#dceff2';
+      ctx.fill();
+      ctx.strokeStyle = '#f4fbfb';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Body.
+      roundRect(-16, -18, 32, 38, 6);
+      ctx.fillStyle = glass;
+      ctx.fill();
+      ctx.strokeStyle = '#f2fbfb';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      // Inner glass edge.
+      roundRect(-12, -14, 24, 30, 4);
+      ctx.strokeStyle = 'rgba(140, 190, 212, 0.9)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Thick visible base.
+      roundRect(-16, 10, 32, 10, 5);
+      ctx.fillStyle = 'rgba(120, 175, 205, 0.75)';
+      ctx.fill();
+      // Highlight stripe + shine.
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.fillRect(-12, -12, 4, 26);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.beginPath();
+      ctx.moveTo(4, -12);
+      ctx.lineTo(9, -12);
+      ctx.lineTo(4, 8);
+      ctx.lineTo(-1, 8);
+      ctx.closePath();
+      ctx.fill();
+      // Two air bubbles.
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(6, -6, 2, 0, Math.PI * 2);
+      ctx.arc(9, 4, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (kind === 'Jar with Moth') {
       ctx.strokeStyle = '#cfe8e8';
       ctx.lineWidth = 4;
       roundRect(-16, -18, 32, 38, 6);
       ctx.stroke();
       ctx.fillStyle = 'rgba(207, 232, 232, 0.25)';
       ctx.fill();
-      if (kind === 'Jar with Moth') {
-        ctx.fillStyle = '#ffd76a';
-        ctx.beginPath();
-        ctx.arc(0, 2, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255, 215, 106, 0.35)';
-        ctx.beginPath();
-        ctx.arc(0, 2, 15, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.fillStyle = '#ffd76a';
+      ctx.beginPath();
+      ctx.arc(0, 2, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 215, 106, 0.35)';
+      ctx.beginPath();
+      ctx.arc(0, 2, 15, 0, Math.PI * 2);
+      ctx.fill();
     } else if (kind === 'Oil Can') {
       drawOilCan(0, 0, 0.9);
     }
