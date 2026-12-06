@@ -8,7 +8,7 @@ import { createRandom, drawList } from './rng.js';
 
 export const DIALOGUE_OPENING =
   'The lantern is cold, and night is coming. I need oil — and a spark.';
-export const DIALOGUE_WIN = 'The lantern burns gold. Night can come now.';
+export const DIALOGUE_WIN = 'Look — the fireflies are coming home to the light.';
 
 const LINES = {
   chestOpen: 'The chest clicks open. An oil can — just what I need!',

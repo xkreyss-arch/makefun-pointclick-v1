@@ -9,7 +9,9 @@ const WARMUP_SECONDS = 2;
 const CLICKS = {
   cover: [],
   oil: ['chest'],
-  spark: ['chest', 'moth'],
+  // The real puzzle order: oil the lantern before catching the spark,
+  // so shot 3 shows the oiled amber lantern (fix 2) as well as the catch.
+  spark: ['chest', 'lantern', 'moth'],
   lit: ['chest', 'lantern', 'moth', 'lantern'],
 };
 

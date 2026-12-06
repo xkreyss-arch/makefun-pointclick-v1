@@ -169,26 +169,46 @@ export function createRenderer(canvas) {
     const flap = Math.sin(state.time * 9) * 0.7;
     ctx.save();
     ctx.translate(moth.x, moth.y);
-    ctx.fillStyle = '#e8dcc0';
+    // Pale-gold glow so the moth reads as the cover's focal point even
+    // at 300px wide, and breaks the room's brown dominance.
+    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 95);
+    halo.addColorStop(0, 'rgba(255, 228, 150, 0.55)');
+    halo.addColorStop(1, 'rgba(255, 228, 150, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 95, 0, Math.PI * 2);
+    ctx.fill();
+    // Wings ~2.5x the v1 size: broad cream wings with gold edges and
+    // amber spots, body and antennae scaled to match.
+    ctx.fillStyle = '#f7ead0';
+    ctx.strokeStyle = 'rgba(180, 130, 50, 0.85)';
+    ctx.lineWidth = 2;
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.rotate(side * flap * 0.5);
       ctx.beginPath();
-      ctx.ellipse(side * 13, -4, 15, 9, side * 0.5, 0, Math.PI * 2);
+      ctx.ellipse(side * 32, -10, 38, 22, side * 0.5, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e8a84a';
+      ctx.beginPath();
+      ctx.arc(side * 34, -14, 6, 0, Math.PI * 2);
+      ctx.arc(side * 24, 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f7ead0';
       ctx.restore();
     }
-    ctx.fillStyle = '#5a4632';
+    ctx.fillStyle = '#6a4a2a';
     ctx.beginPath();
-    ctx.ellipse(0, 0, 5, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 12, 26, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#5a4632';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#6a4a2a';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-3, -10);
-    ctx.quadraticCurveTo(-10, -20, -16, -18);
-    ctx.moveTo(3, -10);
-    ctx.quadraticCurveTo(10, -20, 16, -18);
+    ctx.moveTo(-7, -24);
+    ctx.quadraticCurveTo(-24, -48, -38, -44);
+    ctx.moveTo(7, -24);
+    ctx.quadraticCurveTo(24, -48, 38, -44);
     ctx.stroke();
     ctx.restore();
   }
@@ -214,6 +234,18 @@ export function createRenderer(canvas) {
       ctx.arc(cx, bodyY + 30, 260, 0, Math.PI * 2);
       ctx.fill();
     }
+    // Warm pre-glow once oiled: the wick is ready, the glass catches
+    // the dusk — visibly different from the cold dark lantern, and
+    // from the lit flame's strong glow.
+    if (state.oilApplied && !state.lanternLit) {
+      const warm = ctx.createRadialGradient(cx, bodyY + 30, 10, cx, bodyY + 30, 130);
+      warm.addColorStop(0, 'rgba(255, 190, 90, 0.22)');
+      warm.addColorStop(1, 'rgba(255, 190, 90, 0)');
+      ctx.fillStyle = warm;
+      ctx.beginPath();
+      ctx.arc(cx, bodyY + 30, 130, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // Brass cap, glass body, base.
     ctx.fillStyle = COLORS.brassDark;
     ctx.beginPath();
@@ -231,9 +263,10 @@ export function createRenderer(canvas) {
       glass.addColorStop(0.5, '#ffd76a');
       glass.addColorStop(1, '#ffb84d');
     } else if (state.oilApplied) {
-      glass.addColorStop(0, '#6a5638');
-      glass.addColorStop(0.5, '#4a3a22');
-      glass.addColorStop(1, '#5d4a2e');
+      // Oiled glass: amber, not dark — the oil sheen is unmistakable.
+      glass.addColorStop(0, '#f0b45a');
+      glass.addColorStop(0.5, '#d18a2e');
+      glass.addColorStop(1, '#a86a1c');
     } else {
       glass.addColorStop(0, COLORS.glassDark);
       glass.addColorStop(0.5, '#1c130c');
@@ -247,6 +280,17 @@ export function createRenderer(canvas) {
     ctx.lineTo(cx - 20, bodyY + 78);
     ctx.closePath();
     ctx.fill();
+    if (state.oilApplied && !state.lanternLit) {
+      // Diagonal oil sheen across the amber glass.
+      ctx.fillStyle = 'rgba(255, 240, 200, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(cx - 18, bodyY + 14);
+      ctx.lineTo(cx - 2, bodyY + 14);
+      ctx.lineTo(cx - 12, bodyY + 74);
+      ctx.lineTo(cx - 22, bodyY + 74);
+      ctx.closePath();
+      ctx.fill();
+    }
     if (state.lanternLit) {
       // Flame.
       ctx.fillStyle = '#fff3c0';
@@ -404,8 +448,11 @@ export function createRenderer(canvas) {
       glow.addColorStop(1, 'rgba(255, 205, 90, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(x - 40, y - 80, w + 80, 100);
-      // The oil can, taken out and standing by the chest.
-      drawOilCan(x + w + 18, y + 30, 1);
+      // The oil can stands by the chest ONLY while it is still
+      // unclaimed (chest open, oil not yet taken). Opening the chest
+      // takes the can straight into the inventory, so it never shows
+      // twice — once on the floor and once in the strip.
+      if (!state.hasOil) drawOilCan(x + w + 18, y + 30, 1);
     } else {
       // Closed lid and brass padlock.
       ctx.fillStyle = '#7a5233';
@@ -454,27 +501,37 @@ export function createRenderer(canvas) {
   }
 
   function drawHotspotRing(state, spot, moth) {
-    const cx = spot.id === 'moth' ? moth.x : spot.x;
-    const cy = spot.id === 'moth' ? moth.y : spot.y;
-    const pulse = 1 + 0.08 * Math.sin(state.time * 2.4);
-    const r = spot.r * 0.62 * pulse;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 207, 94, 0.95)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([14, 10]);
-    ctx.lineDashOffset = -state.time * 22;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(255, 207, 94, 0.35)';
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    // Once the moth is caught the window is empty: no ring, no
+    // "Window Moth" label — the spot becomes the plain Round Window.
+    const mothGone = spot.id === 'moth' && state.mothCaught;
+    if (!mothGone) {
+      const cx = spot.id === 'moth' ? moth.x : spot.x;
+      const cy = spot.id === 'moth' ? moth.y : spot.y;
+      const pulse = 1 + 0.08 * Math.sin(state.time * 2.4);
+      const r = spot.r * 0.62 * pulse;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 207, 94, 0.95)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = -state.time * 22;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255, 207, 94, 0.35)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     // Label above the ring, always legible. The chest's label follows its state.
-    const label = spot.id === 'chest' && state.chestOpen ? 'Open Chest' : spot.label;
+    const label =
+      spot.id === 'chest' && state.chestOpen
+        ? 'Open Chest'
+        : mothGone
+          ? 'Round Window'
+          : spot.label;
     const labelY = spot.id === 'lantern' ? 96 : spot.id === 'moth' ? 138 : 400;
     text(label, spot.x, labelY, FONT_LABEL, '#ffe9b0');
   }
