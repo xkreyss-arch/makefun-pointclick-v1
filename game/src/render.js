@@ -70,6 +70,19 @@ export function createRenderer(canvas) {
       ctx.lineTo(VIEW.width, y);
       ctx.stroke();
     }
+    // Fine wood grain: one straight hairline inside each plank, a
+    // fixed function of position so the frame stays deterministic.
+    // Straight, not wavy: a wavy line costs PNG bytes on every row it
+    // touches, a straight one is (nearly) free.
+    ctx.lineWidth = 1.5;
+    for (let p = 0; p < 7; p++) {
+      const gy = 119 + p * 70;
+      ctx.strokeStyle = 'rgba(30, 16, 4, 0.08)';
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(VIEW.width, gy);
+      ctx.stroke();
+    }
     // Roof beams.
     ctx.fillStyle = COLORS.beam;
     ctx.fillRect(0, 74, VIEW.width, 16);
@@ -98,6 +111,39 @@ export function createRenderer(canvas) {
       ctx.moveTo(x, 540);
       ctx.lineTo(x - 24, 580);
       ctx.stroke();
+    }
+    // Floor boards: alternating warm tone + a grain stroke per board.
+    for (let i = 0; i < 8; i++) {
+      if (i % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 200, 130, 0.05)';
+        ctx.fillRect(i * 160, 540, 160, 40);
+      }
+      ctx.strokeStyle = 'rgba(20, 10, 2, 0.2)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(i * 160 + 24, 550 + (i % 3) * 8);
+      ctx.quadraticCurveTo(i * 160 + 80, 548 + (i % 3) * 8, i * 160 + 136, 552 + (i % 3) * 8);
+      ctx.stroke();
+    }
+    // Patterned rug under Mara: teal field, rust border ring, diamond motif.
+    ctx.fillStyle = COLORS.rugTeal;
+    ctx.beginPath();
+    ctx.ellipse(800, 550, 175, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = COLORS.rugRust;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(800, 550, 160, 24, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = COLORS.rugRust;
+    for (const dx of [-110, -60, 60, 110]) {
+      ctx.beginPath();
+      ctx.moveTo(800 + dx, 538);
+      ctx.lineTo(800 + dx + 12, 550);
+      ctx.lineTo(800 + dx, 562);
+      ctx.lineTo(800 + dx - 12, 550);
+      ctx.closePath();
+      ctx.fill();
     }
     // Painted grain.
     for (const g of state.texture.grain) {
@@ -224,27 +270,27 @@ export function createRenderer(canvas) {
     ctx.moveTo(cx, top);
     ctx.lineTo(cx, bodyY - 8);
     ctx.stroke();
-    // Glow when lit.
+    // Glow when lit — nested flat circles, not a radial gradient:
+    // a smooth gradient over the wall dithers and costs ~30 KiB of
+    // PNG (see drawLight). Ten 0.075 passes read as one soft glow.
     if (state.lanternLit) {
-      const glow = ctx.createRadialGradient(cx, bodyY + 30, 10, cx, bodyY + 30, 260);
-      glow.addColorStop(0, 'rgba(255, 205, 90, 0.55)');
-      glow.addColorStop(1, 'rgba(255, 205, 90, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(cx, bodyY + 30, 260, 0, Math.PI * 2);
-      ctx.fill();
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = 'rgba(255, 205, 90, 0.075)';
+        ctx.beginPath();
+        ctx.arc(cx, bodyY + 30, 260 - i * 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     // Warm pre-glow once oiled: the wick is ready, the glass catches
     // the dusk — visibly different from the cold dark lantern, and
-    // from the lit flame's strong glow.
+    // from the lit flame's strong glow. Same stepped technique.
     if (state.oilApplied && !state.lanternLit) {
-      const warm = ctx.createRadialGradient(cx, bodyY + 30, 10, cx, bodyY + 30, 130);
-      warm.addColorStop(0, 'rgba(255, 190, 90, 0.22)');
-      warm.addColorStop(1, 'rgba(255, 190, 90, 0)');
-      ctx.fillStyle = warm;
-      ctx.beginPath();
-      ctx.arc(cx, bodyY + 30, 130, 0, Math.PI * 2);
-      ctx.fill();
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = 'rgba(255, 190, 90, 0.05)';
+        ctx.beginPath();
+        ctx.arc(cx, bodyY + 30, 130 - i * 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     // Brass cap, glass body, base.
     ctx.fillStyle = COLORS.brassDark;
@@ -315,41 +361,35 @@ export function createRenderer(canvas) {
   }
 
   function drawBench() {
-    // Workbench under the lantern.
+    // Workbench under the lantern — bare wood now. The hammer, cog and
+    // candle are gone: nothing on the bench may read as a usable object
+    // besides the three gold hotspots.
     ctx.fillStyle = '#4a2e16';
     ctx.fillRect(520, 470, 260, 16);
+    ctx.fillStyle = 'rgba(20, 10, 2, 0.35)';
+    ctx.fillRect(520, 482, 260, 4);
     ctx.fillStyle = '#3a2412';
     ctx.fillRect(536, 486, 14, 54);
     ctx.fillRect(750, 486, 14, 54);
-    // Tools on the bench: a hammer, a cog, a candle.
-    ctx.strokeStyle = '#8a6420';
-    ctx.lineWidth = 6;
+    // One faint grain line on the bare bench top.
+    ctx.strokeStyle = 'rgba(20, 10, 2, 0.25)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(560, 470);
-    ctx.lineTo(560, 446);
+    ctx.moveTo(530, 477);
+    ctx.quadraticCurveTo(650, 474, 770, 478);
     ctx.stroke();
-    ctx.fillStyle = '#6a6a6a';
-    ctx.fillRect(548, 438, 24, 10);
-    ctx.fillStyle = COLORS.brass;
-    ctx.beginPath();
-    ctx.arc(700, 452, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#3a2412';
-    ctx.beginPath();
-    ctx.arc(700, 452, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f2e6c8';
-    ctx.fillRect(736, 448, 10, 22);
-    ctx.fillStyle = '#ff9d2e';
-    ctx.beginPath();
-    ctx.ellipse(741, 442, 4, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   function drawMara() {
     // Mara, a young tinkerer, standing by the bench: teal dress, cream
     // apron, dark hair in a bun, brass goggles on her forehead.
     const x = 800;
+    // Soft shadow under her feet: a wide faint halo plus the sharper
+    // contact shadow.
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
+    ctx.beginPath();
+    ctx.ellipse(x, 542, 72, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.beginPath();
     ctx.ellipse(x, 542, 52, 8, 0, 0, Math.PI * 2);
@@ -372,6 +412,16 @@ export function createRenderer(canvas) {
     ctx.lineTo(x - 26, 530);
     ctx.closePath();
     ctx.fill();
+    // One small detail, same character: an apron pocket with a stitched edge.
+    roundRect(x - 16, 468, 18, 24, 4);
+    ctx.fillStyle = '#dccb9e';
+    ctx.fill();
+    ctx.strokeStyle = '#b09a68';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 13, 473);
+    ctx.lineTo(x - 1, 473);
+    ctx.stroke();
     // Arms.
     ctx.strokeStyle = '#e8b98a';
     ctx.lineWidth = 12;
@@ -691,6 +741,47 @@ export function createRenderer(canvas) {
     text('Play again', b.x + b.w / 2, b.y + b.h / 2 + 1, FONT_BUTTON, '#1d1206', 'center', false);
   }
 
+  // Dusk light, painted ONLY with flat fills. A smooth gradient drawn
+  // over the wall dithers (±1 noise on every wall pixel) and the PNG
+  // balloons past 256 KiB; nested flat shapes stay piecewise-constant
+  // along each row, so the frame stays small. Each layer is one more
+  // pass of the same translucent colour, so the centre is strongest.
+  function drawLight() {
+    // Warm dusk glow around the round window: nested circles.
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = 'rgba(255, 170, 90, 0.05)';
+      ctx.beginPath();
+      ctx.arc(300, 300, 460 - i * 90, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Cool shade in the far top-right corner: nested quarter-discs.
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = 'rgba(20, 10, 30, 0.06)';
+      ctx.beginPath();
+      ctx.arc(1280, 0, 380 - i * 100, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Dusk light spilling from the window onto the floor.
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = 'rgba(255, 180, 110, 0.08)';
+      ctx.beginPath();
+      ctx.ellipse(330, 552, 190 - i * 36, 61 - i * 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Soft vignette over the scene only: stepped flat strips on all
+    // four edges (corners get two passes, so they read darkest).
+    ctx.fillStyle = 'rgba(20, 10, 2, 0.06)';
+    ctx.fillRect(0, 0, VIEW.width, 90);
+    ctx.fillRect(0, 476, VIEW.width, 90);
+    ctx.fillRect(0, 0, 90, 566);
+    ctx.fillRect(1190, 0, 90, 566);
+    ctx.fillStyle = 'rgba(20, 10, 2, 0.06)';
+    ctx.fillRect(0, 0, VIEW.width, 45);
+    ctx.fillRect(0, 521, VIEW.width, 45);
+    ctx.fillRect(0, 0, 45, 566);
+    ctx.fillRect(1235, 0, 45, 566);
+  }
+
   function draw(state, items, moth) {
     ctx.clearRect(0, 0, VIEW.width, VIEW.height);
     drawRoom(state);
@@ -700,6 +791,7 @@ export function createRenderer(canvas) {
     drawLantern(state);
     drawMara();
     drawChest(state);
+    drawLight();
     for (const spot of Object.values(HOTSPOTS)) drawHotspotRing(state, spot, moth);
     text('MARA AND THE MOTH LANTERN', VIEW.width / 2, 42, FONT_TITLE, '#ffe9b0');
     drawDialogue(state);

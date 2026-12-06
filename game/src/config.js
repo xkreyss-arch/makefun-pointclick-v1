@@ -31,6 +31,8 @@ export const COLORS = {
   goldGlow: '#ffcf5e',
   dialogueBg: 'rgba(28, 16, 8, 0.92)',
   dialogueBorder: '#c9973f',
+  rugTeal: '#27655e',
+  rugRust: '#b4552d',
   cream: '#f7e8c8',
   ink: '#1d1206',
 };
